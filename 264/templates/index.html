@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Papertrail — Document library</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}"><span class="brand-mark">P</span> Papertrail</a>
+      <span class="topbar-note">Private document library</span>
+    </header>
+
+    <main class="page">
+      <section class="intro">
+        <div>
+          <p class="eyebrow">YOUR WORKSPACE</p>
+          <h1>Document library</h1>
+          <p class="subtitle">Keep your important files organized and within reach.</p>
+        </div>
+        <span class="count">{{ documents|length }} <span>documents</span></span>
+      </section>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="messages" role="status" aria-live="polite">
+            {% for category, message in messages %}
+              <p class="message {{ category }}">{{ message }}</p>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      <section class="panel upload-panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ADD TO LIBRARY</p>
+            <h2>Upload a document</h2>
+          </div>
+          <span class="upload-limit">PDF, Office, images, TXT · up to 16 MB</span>
+        </div>
+        <form action="{{ url_for('upload_document') }}" method="post" enctype="multipart/form-data">
+          <div class="form-grid">
+            <label class="field">
+              <span>Document title</span>
+              <input type="text" name="title" maxlength="160" placeholder="Give your document a name">
+            </label>
+            <label class="field">
+              <span>Category</span>
+              <input type="text" name="category" maxlength="80" placeholder="e.g. Contracts, Reports">
+            </label>
+            <label class="field field-wide">
+              <span>Description <small>Optional</small></span>
+              <input type="text" name="description" maxlength="1000" placeholder="Add a short note about this document">
+            </label>
+            <label class="field field-wide file-field">
+              <span>Choose a file</span>
+              <input type="file" name="file" required accept=".csv,.doc,.docx,.jpeg,.jpg,.pdf,.png,.ppt,.pptx,.rtf,.txt,.xls,.xlsx">
+            </label>
+          </div>
+          <div class="form-actions"><button class="button primary" type="submit">Upload document <span aria-hidden="true">↗</span></button></div>
+        </form>
+      </section>
+
+      <section class="library">
+        <div class="section-heading library-heading">
+          <div>
+            <p class="eyebrow">YOUR FILES</p>
+            <h2>All documents</h2>
+          </div>
+          <form class="filters" action="{{ url_for('index') }}" method="get">
+            <label class="search-box">
+              <span class="visually-hidden">Search documents</span>
+              <span aria-hidden="true">⌕</span>
+              <input type="search" name="q" value="{{ query }}" placeholder="Search documents">
+            </label>
+            <label>
+              <span class="visually-hidden">Filter by category</span>
+              <select name="category" onchange="this.form.submit()">
+                <option value="">All categories</option>
+                {% for item in categories %}
+                  <option value="{{ item }}" {% if selected_category == item %}selected{% endif %}>{{ item }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button class="button secondary" type="submit">Search</button>
+          </form>
+        </div>
+
+        {% if documents %}
+          <div class="document-list">
+            {% for document in documents %}
+              <article class="document-card">
+                <div class="file-icon {{ document['original_filename'].rsplit('.', 1)[-1]|lower }}">
+                  {{ document['original_filename'].rsplit('.', 1)[-1]|upper }}
+                </div>
+                <div class="document-info">
+                  <h3>{{ document["title"] }}</h3>
+                  <p class="filename">{{ document["original_filename"] }}</p>
+                  {% if document["description"] %}<p class="description">{{ document["description"] }}</p>{% endif %}
+                </div>
+                <div class="document-meta">
+                  {% if document["category"] %}<span class="category">{{ document["category"] }}</span>{% endif %}
+                  <span>{{ (document["file_size"] / 1024)|round|int }} KB</span>
+                  <time datetime="{{ document['uploaded_at'] }}">{{ document["uploaded_at"][:10] }}</time>
+                </div>
+                <div class="document-actions">
+                  <a class="icon-button" href="{{ url_for('download_document', document_id=document['id']) }}" aria-label="Download {{ document['title'] }}" title="Download">↓</a>
+                  <form action="{{ url_for('delete_document', document_id=document['id']) }}" method="post" onsubmit="return confirm('Delete this document permanently?')">
+                    <button class="icon-button delete-button" type="submit" aria-label="Delete {{ document['title'] }}" title="Delete">×</button>
+                  </form>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <div class="empty-icon">▤</div>
+            {% if query or selected_category %}
+              <h3>No matching documents</h3>
+              <p>Try another search or category filter.</p>
+              <a href="{{ url_for('index') }}" class="text-link">Clear filters</a>
+            {% else %}
+              <h3>Your library is ready</h3>
+              <p>Upload a document above to get started.</p>
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+      <footer>Documents are stored locally on this server in SQLite and its uploads folder.</footer>
+    </main>
+  </body>
+</html>
